@@ -64,7 +64,7 @@ jobs:
       # `setup-python` rather than from uv: measured on 2026-11-11, `uv python find 3`
       # answers with ANY Python 3 it can see - here a conda interpreter - so a bare major
       # given to uv is not a request for the newest one.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         id: python
         with:
           python-version: "3.x"
