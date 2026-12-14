@@ -136,6 +136,22 @@ def _ranking(saliency: np.ndarray) -> np.ndarray:
     return np.argsort(-saliency, axis=None, kind="stable")
 
 
+def _area(values: np.ndarray, fractions: np.ndarray) -> float:
+    """The trapezoid rule, by hand rather than through `np.trapezoid`.
+
+    That name arrived in numpy **2.0** and this package declares `numpy>=1.24`, so the
+    obvious call is green against a locked environment and fails against the floor the
+    manifest itself promises - measured by the `floors (lowest-direct)` job on numpy
+    1.24.4, where it is an `AttributeError` rather than a wrong number.
+
+    `tests/test_measure.py` had already met this exact question and written the answer in
+    a comment beside its own integration; this is that answer one module over. The
+    arithmetic is three operations, it is exact for a piecewise-linear curve, and it
+    carries no version question at all.
+    """
+    return float((0.5 * (values[:-1] + values[1:]) * np.diff(fractions)).sum())
+
+
 def _curve(
     scalar: Scalar,
     image: np.ndarray,
@@ -189,7 +205,7 @@ def _curve(
     return {
         "fractions": fractions,
         "values": values,
-        "auc": float(np.trapezoid(values, fractions)),
+        "auc": _area(values, fractions),
         # **The figure that says the reading is worthless, and it is here because a
         # measurement caught this module's own default being blind.** A Gaussian blur
         # preserves the local mean, so against a scalar that is a sum or a mean it removes
