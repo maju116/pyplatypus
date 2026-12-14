@@ -14,6 +14,61 @@ The scope is the newest entry alone, for the reason R's half records: over the w
 changelog legitimately names functions that no longer exist, and that is often why they are
 mentioned.
 
+## [0.8.0a87] - 2026-12-14
+
+### Added
+
+- **`pyplatypus.explain`: how a saliency map is SCORED, and the one method the others get
+  measured against.** `pyplatypus#484`. It ships before any gradient method on purpose, which
+  is the whole argument: XAI is the most over-claimed area in this field, Adebayo et al.
+  (2018) showed that several popular methods produce convincing maps for a *randomly
+  initialised* network, and without an instrument that can return a bad answer every later
+  choice between methods is a matter of taste.
+
+  `deletion_curve()` and `insertion_curve()` ask whether the ranking a map asserts is the
+  ranking the model's own answer depends on. `pointing_game()` asks whether the peak lands on
+  the thing. `map_similarity()` is what the two Adebayo controls are read with - randomise the
+  weights, or change what is being explained, and ask how far the map moved.
+  `occlusion_map()` is the yardstick, with `occlusion_cost()` published so a caller can price
+  it before paying: a 256x256 image at a 16-pixel patch and an 8-pixel stride is **962 forward
+  passes**, measured rather than estimated.
+
+  **The harness carries its own positive control, because a score that cannot separate a real
+  method from a degenerate one is a check calibrated loosely enough to admit the failure it
+  was written to prevent.** `edge_magnitude()` - a Sobel, with no model in it - and
+  `noise_map()` are public for exactly that reason, and the central test needs no network at
+  all: against a scalar that is the sum inside a known square, a perfect map's deletion area
+  is 3.895 and a map that knows nothing scores 64.093 against an unperturbed 123.157, which is
+  the closed-form prediction of near-zero and near-half.
+
+  Measured on the published `dsbowl-unet` and a real validation image, one nucleus of seventy
+  as the explained region:
+
+      map         deletion auc   insertion auc    span   pointing
+      occlusion       -4432.934        6489.232   12241      hit
+      sobel            2046.483        3887.955   10673      hit
+      noise            2226.174        2211.192   10673      miss
+
+  So the curves separate the real method from both degenerate ones and **the pointing game
+  does not**: a Sobel's peak lands inside *some* nucleus by luck when the frame holds seventy
+  of them, and `target_share` in that record - 0.0525 - is what says why. Both Adebayo
+  controls move occlusion's map, as they must for a perturbation method: randomised weights
+  give a rank correlation of -0.274 and a structural index of 0.126, a different nucleus gives
+  0.124 and 0.388, against 1.0 for the map against itself and 0.005 against noise.
+
+### Changed
+
+- **`span` is reported beside every curve's area, and it is there because a measurement caught
+  this package's own default being blind.** A Gaussian blur preserves the local mean, so
+  against a scalar that is a sum or a mean it removes nothing: the same perfect map that scores
+  3.895 with `zero` scores **123.347 against an unperturbed 123.157** with `blur`, and so do
+  noise and a Sobel - three maps, one answer, no instrument. The span says so, and the default
+  stays `blur` on a second measurement rather than on the first: against a real model's summed
+  logits it spans 12241 on an unperturbed 6784, so the blindness is a property of a mean-like
+  scalar rather than of the replacement. What keeps `zero` from being the default is the
+  hazard it cannot be talked out of - nuclei in light microscopy are often dark on a light
+  field, so a zeroed patch does not remove a nucleus, it draws one.
+
 ## [0.8.0a86] - 2026-11-11
 
 ### Changed

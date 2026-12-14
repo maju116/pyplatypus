@@ -32,6 +32,16 @@ from pyplatypus.detection_engine import DetectionEngine, DetectionReport, build_
 from pyplatypus.device import device_report
 from pyplatypus.engine import Engine, summarise_cases
 from pyplatypus.errors import ConfigError, PlatypusError
+from pyplatypus.explain import (
+    deletion_curve,
+    edge_magnitude,
+    insertion_curve,
+    map_similarity,
+    noise_map,
+    occlusion_cost,
+    occlusion_map,
+    pointing_game,
+)
 from pyplatypus.instance_engine import InstanceEngine
 from pyplatypus.measure import (
     ellipse_axes,
@@ -83,7 +93,7 @@ from pyplatypus.weights import (
     resolve_weights,
 )
 
-__version__ = "0.8.0a86"
+__version__ = "0.8.0a87"
 __all__ = [
     "ClassificationEngine",
     "ClassificationRun",
@@ -113,18 +123,25 @@ __all__ = [
     "available_transforms",
     "available_weights",
     "build_engine",
+    "deletion_curve",
     "device_report",
     "drawing_style",
+    "edge_magnitude",
     "ellipse_axes",
     "ellipse_circumference",
     "export_weights",
     "flow_to_colours",
     "from_dict",
     "from_yaml",
+    "insertion_curve",
     "instance_shapes",
     "instance_sizes",
     "largest_filled_object",
+    "map_similarity",
     "mask_volume",
+    "noise_map",
+    "occlusion_cost",
+    "occlusion_map",
     "overlay_agreement",
     "overlay_instance_agreement",
     "overlay_instances",
@@ -132,6 +149,7 @@ __all__ = [
     "plot_anchors",
     "plot_boxes",
     "plot_masks",
+    "pointing_game",
     "read_image",
     "read_record",
     "resolve_weights",
