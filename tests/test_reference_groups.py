@@ -201,6 +201,13 @@ GROUP_ORDER = [
     "The data on disk",
     "Training",
     "Predicting and scoring",
+    # Added 2026-12-14 with `pyplatypus#484`. **R's copy of this list does not carry it
+    # yet**, and that is a debt rather than a divergence: `maju116/rplatypus#352` and
+    # `#353` are the R halves, and the title goes into
+    # `tests/testthat/test-reference-groups.R` with whichever of them lands first. Said
+    # here because the shared order is hand-kept - nothing compares the two lists - so
+    # the only thing that can carry the obligation is a sentence a reader meets.
+    "Explaining an answer",
     "Weights",
     "Records",
     "Looking at the results",

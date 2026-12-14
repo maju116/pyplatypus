@@ -1981,7 +1981,7 @@ wheels = [
 
 [[package]]
 name = "pyplatypus"
-version = "0.8.0a86"
+version = "0.8.0a87"
 source = { editable = "." }
 dependencies = [
     { name = "albumentations" },

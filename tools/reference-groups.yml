@@ -118,6 +118,22 @@ groups:
   - ClassificationEngine.evaluate
   - ClassificationEngine.best_model
   - ClassificationEngine.write_history
+- title: Explaining an answer
+  desc: 'The scoring and the yardstick come BEFORE any gradient method, which is this group''s
+    whole argument: a saliency map that looks plausible and means nothing is the failure this
+    field is known for, so what is here is the instrument that can say a map is worthless, plus
+    the one method that cannot be wrong about anything except its cost.
+
+    '
+  contents:
+  - occlusion_map
+  - occlusion_cost
+  - deletion_curve
+  - insertion_curve
+  - pointing_game
+  - map_similarity
+  - edge_magnitude
+  - noise_map
 - title: Weights
   desc: 'Named rather than downloaded by hand, and a name is pinned to one commit - so a name
     means one set of numbers today and the same set next year.
