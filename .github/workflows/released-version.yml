@@ -1,0 +1,95 @@
+# Is the version on the default branch the one PyPI serves?
+#
+# `pyplatypus#492`. `main` carried `0.8.0a87` from 2026-12-14 to 2026-12-29 while PyPI's
+# newest was `0.8.0a86`, and nothing in either repository said so. §1 calls that the third
+# state a version can be in and says it rots; the only reason it was noticed is that the
+# author asked an unrelated question about continuous deployment.
+#
+# IT IS NOT A STEP TOWARDS AUTO-PUBLISHING, and `#492` answers that question directly with
+# no. The gap between a release commit and its tag is a median of about 12 minutes over the
+# last twelve releases, and those minutes are the CI run §3B.6 requires before a tag. So
+# tagging being manual is not the failure. The failure is that nothing reports the state
+# while nobody is at the keyboard, and fifteen days was an absence rather than a forgotten
+# step. This closes the absence and leaves the step where it is.
+#
+# READ-ONLY BY CONSTRUCTION: no secret, no tag, no publish, `contents: read`. The one thing
+# in this repository that could ever publish is `publish.yml`, and trusted publishing is
+# what replaced the token there - `#492` records that a tag pushed by `GITHUB_TOKEN` does
+# not trigger another workflow, which is from GitHub's documentation and has NOT been
+# measured here, so it is the first thing to check if anybody revisits auto-tagging.
+#
+# THREE THINGS ABOUT ITS SHAPE, and the first two are `newest-python.yml`'s reasons.
+#
+# ITS JOB NAME CARRIES NO VERSION, so branch protection never has to be edited for it. `#471`
+# moved two matrix cells and that was two contexts added and two renamed, with twenty minutes
+# in which `main` required two checks nothing could report and every pull request was
+# blocked. This job is called the same thing for ever.
+#
+# IT MUST NEVER BE A REQUIRED STATUS CHECK, and `#475` is what that sentence is worth when
+# nothing enforces it: `ci.yml`'s `floors` job carried exactly this comment about itself and
+# protection required it anyway for weeks. The argument is written here AND the list is the
+# thing to read. This job reports a state rather than judging a change - it is red for the
+# twelve minutes between a merge and its tag, by design - and a check that is red because
+# somebody has not finished a release must not stand between a correct change and `main`.
+#
+# IT RUNS DAILY RATHER THAN WEEKLY, which is the one place it differs from `newest-python.yml`
+# on purpose. That job downloads torch and asks a question that changes once a year; this one
+# is two HTTP reads and asks about a state that lasted fifteen days. Weekly would have caught
+# that on day seven at best. 06:47 rather than the top of an hour, because GitHub's scheduler
+# is congested on the hour, and half an hour off `newest-python.yml`'s slot so a Monday does
+# not run both at once.
+
+name: Released version
+
+on:
+  schedule:
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: the version on the default branch is published
+    runs-on: ubuntu-latest
+    # The probe's own work is about a minute - three rounds twenty seconds apart, two HTTP
+    # reads each - and this figure is deliberately NOT that. 15 was written here first and
+    # `test_every_job_has_a_timeout` refused it: that test floors a ceiling at 20 because a
+    # ceiling is a hang detector rather than a budget, and §7 records a single `setup-r@v2`
+    # step taking 22m55s on a bad day. A ceiling tight enough to fire on a slow runner turns
+    # somebody else's outage into a red check on this repository.
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Stdlib only - `json`, `re`, `tomllib`, `urllib` - so there is nothing to install and
+      # no dependency to pin. `tomllib` needs 3.11, which is this package's own floor, and
+      # the version is printed rather than requested: asking `setup-python` for a number here
+      # would be a fourth copy of a claim §3F already holds in two directions.
+      - name: Which Python is reading this
+        run: python3 -VV
+
+      # THE EXIT CODE IS READ FROM THE COMMAND AND NOT FROM A PIPE. §4 records three readings
+      # in one day that were `tail`'s or `head`'s rather than the command's, one of them over
+      # a command that had actually failed. So the output goes to a file, the status is kept,
+      # and the summary is written from the file afterwards.
+      - name: Ask both canonical index representations, three times
+        run: |
+          set -uo pipefail
+          status=0
+          python3 tools/check_published.py --rounds 3 --gap 20 > probe.txt 2>&1 || status=$?
+          cat probe.txt
+          {
+            echo "### Is \`main\`'s version on PyPI?"
+            echo
+            echo '```'
+            cat probe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
