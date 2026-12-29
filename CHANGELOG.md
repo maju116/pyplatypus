@@ -14,7 +14,7 @@ The scope is the newest entry alone, for the reason R's half records: over the w
 changelog legitimately names functions that no longer exist, and that is often why they are
 mentioned.
 
-## [0.8.0a87] - 2026-12-14
+## [0.8.0a87] - 2026-12-29
 
 ### Added
 
