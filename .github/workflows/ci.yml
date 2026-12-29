@@ -211,6 +211,19 @@ jobs:
                   print(f"  {name:22s} not installed - an extra this job did not select")
           PY
 
+      # BEFORE the tests, because it checks this job's own PREMISE. The job's claim is that
+      # the suite passes at the DECLARED floors; if the resolution gave something else, then
+      # a green run is a statement about different versions than the manifest promises.
+      # `#488` is why that is not hypothetical - its defect was found at numpy 1.24.4 while
+      # the manifest claimed 1.24, and nothing had ever compared the two.
+      #
+      # It exits 1 only for a floor NOBODY raised, which is a boundary our own manifest names
+      # and the index cannot give. A floor another package raises is reported and passes: a
+      # dependency raising its own floor is not this package's defect, and a job going red
+      # when somebody else publishes is what `#475` took off the required list.
+      - name: The floors this manifest declares have to be the floors it got
+        run: uv run --no-sync python tools/check_declared_floors.py --resolved-at-floors
+
       - name: Run the tests against the floors
         run: uv run --no-sync pytest -q
 
