@@ -33,6 +33,12 @@ jobs:
     # window, which is why the ceiling is set against that outlier rather than against the
     # sample. A sample of thirty runs understates the worst day by construction.
     timeout-minutes: 45
+    # The date step reads the annotated tag through the API, which needs a token. This is
+    # `GITHUB_TOKEN` rather than a stored secret - the thing trusted publishing replaced -
+    # and it is narrowed here because the repository's default is `write`: this job reads
+    # one tag object and writes nothing.
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -45,6 +51,57 @@ jobs:
           declared=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
           test "$tagged" = "$declared" || {
             echo "tag $tagged does not match pyproject version $declared"; exit 1; }
+      # THE DATES THIS RELEASE CLAIMS, AGAINST A CLOCK. `pyplatypus#491`.
+      #
+      # `0.8.0a87` was tagged fifteen days after both fields that date it said it was, and
+      # `0.8.0a54` shipped a day early the same way. The suite cannot catch either: its one
+      # date test holds `CITATION.cff` and the changelog heading **to each other** and says
+      # so in its own docstring, because the alternative is `date.today()` failing on every
+      # day that is not release day. So the two agreed and all four version tests passed.
+      #
+      # Here rather than in the suite because this is the only step in the sequence with a
+      # clock, and it is on the irreversible side of §3B.6 while still being before `pypi`:
+      # a refusal here costs a re-tag, and a wrong `date-released` on PyPI costs a version.
+      #
+      # THE ANNOTATED TAG'S OWN `tagger.date`, through the API rather than through git.
+      # `github.event.head_commit.timestamp` is the commit's and not the tag's, and reading
+      # it locally would depend on what `actions/checkout` fetched - a shallow fetch or a
+      # lightweight ref changes that answer silently, and nothing here has measured it. The
+      # API is the instrument §3B.7's read-back already uses by hand.
+      #
+      # `object.type` is asserted BEFORE dereferencing, which is §3B.7's trap encoded: a
+      # ref's `object.sha` is the tag object for an annotated tag and the commit for a
+      # lightweight one, and a lightweight tag has no tagger - an absence that would arrive
+      # as an empty string rather than as an error. The exit status is what judges the read,
+      # not the value: §7 records `gh api --jq` printing its error body on STDOUT with a
+      # non-zero code, so a guard looking for an empty answer passes a 404 through as
+      # content. `set -e` plus a plain assignment is what catches it; the tool refuses the
+      # empty value as well, and neither check stands in for the other.
+      #
+      # `--with pyyaml --no-project`: the tool reads `date-released` with `yaml.safe_load`,
+      # the same instrument the suite's own test uses, so the two cannot disagree about
+      # that one field. `--no-project` because a `uv run` inside the project is an
+      # environment edit.
+      - name: The dates this release claims have to be the day it was tagged
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ref=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${GITHUB_REF_NAME}" \
+                  --jq '"\(.object.type) \(.object.sha)"')
+          object_type=${ref%% *}
+          tag_sha=${ref##* }
+          echo "ref ${GITHUB_REF_NAME} names a ${object_type} at ${tag_sha}"
+          test "$object_type" = "tag" || {
+            echo "refusing: ${GITHUB_REF_NAME} is a lightweight tag. §3B.7 asks for an"
+            echo "annotated one, and only an annotated tag carries the date this checks."
+            exit 1; }
+          tagger_date=$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${tag_sha}" \
+                          --jq '.tagger.date')
+          uv run --with pyyaml --no-project python tools/check_release_date.py \
+            --tagged "$tagger_date" --version "${GITHUB_REF_NAME#v}"
+
       - uses: actions/upload-artifact@v7
         with:
           name: distributions
