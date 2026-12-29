@@ -195,7 +195,7 @@ hub = ["huggingface_hub>=0.30"]
 # build and the GPU silently disappeared. On that hardware ask for both -
 # `pip install "pyplatypus[encoders,pascal]"` - which resolves to torch 2.7.1 and
 # torchvision 0.22.1. Verified, not assumed.
-encoders = ["timm>=1.0"]
+encoders = ["timm>=1.0.3"]
 
 # The linter's version is pinned here because ruff adds and changes rules between minor
 # releases: it used to be pinned in the CI workflow while the dev extra said `ruff>=0.6`, so

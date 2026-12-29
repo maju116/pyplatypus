@@ -2039,7 +2039,7 @@ requires-dist = [
     { name = "safetensors", specifier = ">=0.4" },
     { name = "scikit-image", specifier = ">=0.22" },
     { name = "scipy", specifier = ">=1.10" },
-    { name = "timm", marker = "extra == 'encoders'", specifier = ">=1.0" },
+    { name = "timm", marker = "extra == 'encoders'", specifier = ">=1.0.3" },
     { name = "torch", specifier = ">=2.7" },
     { name = "torch", marker = "extra == 'pascal'", specifier = ">=2.7,<2.8" },
     { name = "twine", marker = "extra == 'dev'" },
